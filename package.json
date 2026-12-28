@@ -1,0 +1,12 @@
+{
+  "name": "shopnest",
+  "version": "1.1.0",
+  "private": true,
+  "description": "ShopNest — front-end marketplace demo (catalogue, cart, wishlist, reviews, seller listings, admin approval) stored entirely in localStorage.",
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "check": "node scripts/validate.mjs",
+    "serve": "python3 -m http.server 8000"
+  },
+  "license": "MIT"
+}
