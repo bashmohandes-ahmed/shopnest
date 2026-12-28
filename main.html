@@ -3,22 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ShopNest — Modern Marketplace</title>
+<title>ShopNest — Modern Marketplace (Demo)</title>
+<meta name="description" content="ShopNest demo marketplace: browse, cart, wishlist, reviews and seller listings, all stored locally in your browser.">
+<meta name="theme-color" content="#140c07">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0a0a0f;
-    --surface: #13131a;
-    --surface2: #1c1c27;
-    --surface3: #252535;
+    --bg: #140c07;
+    --surface: #20140c;
+    --surface2: #2a1a10;
+    --surface3: #38220f;
     --accent: #ff6b35;
     --accent2: #ff9a6c;
     --gold: #ffd166;
-    --text: #f0f0f5;
-    --text2: #9898b0;
-    --text3: #6060778;
-    --border: rgba(255,255,255,0.07);
-    --success: #2dd4bf;
+    --text: #f7e8d0;
+    --text2: #c9a68c;
+    --text3: #a37f5c;
+    --border: rgba(255,166,88,0.16);
+    --success: #7ac74f;
     --danger: #ff4757;
     --radius: 14px;
     --radius-sm: 8px;
@@ -54,7 +56,7 @@
     grid-template-columns: 1fr 1fr;
   }
   .auth-visual {
-    background: linear-gradient(135deg, #1a0a00 0%, #2d1000 40%, #0a0a1a 100%);
+    background: linear-gradient(135deg, #1a0a00 0%, #2d1000 40%, #140c07 100%);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -794,7 +796,7 @@
   .review-avatar {
     width: 38px; height: 38px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #6c63ff, #ff6b35);
+    background: linear-gradient(135deg, #f5a623, #ff6b35);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1466,9 +1468,9 @@
     <!-- Hero -->
     <div class="hero">
       <div class="hero-content">
-        <div class="hero-badge">🔥 New arrivals every day</div>
+        <div class="hero-badge">🔥 New arrivals every day · Demo — data stays in your browser</div>
         <h1 class="hero-title">Shop Without<br>Limits on <span>ShopNest</span></h1>
-        <p class="hero-desc">Discover millions of products from trusted sellers around the world. Fast shipping, secure payments, and easy returns.</p>
+        <p class="hero-desc">A front-end marketplace demo: browse the catalogue, use the cart and wishlist, write reviews, and list products as a seller. Everything is stored locally in your browser — no real orders or payments.</p>
         <div class="hero-actions">
           <button class="btn btn-primary" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Shop Now →</button>
           <button class="btn btn-ghost" id="become-seller-btn" onclick="showView('view-add-product')">Sell with Us</button>
@@ -1689,6 +1691,17 @@
     </div>
   </div>
 
+  <!-- ADMIN PANEL (demo admin: the locally registered owner account) -->
+  <div id="view-admin" class="view" style="display:none">
+    <div class="section">
+      <div class="section-header"><h2 class="section-title">Admin <span>Panel</span></h2></div>
+      <p style="color:var(--text2);margin-bottom:20px">Pending seller products waiting for approval in this browser's demo data.</p>
+      <div id="admin-pending-list"></div>
+      <h3 style="margin:28px 0 12px">Notifications</h3>
+      <div id="admin-notifications"></div>
+    </div>
+  </div>
+
 </div><!-- /page-app -->
 
 <!-- TOAST CONTAINER -->
@@ -1698,7 +1711,7 @@
 <div class="modal-overlay" id="checkout-modal">
   <div class="modal">
     <h3>🎉 Order Confirmed!</h3>
-    <p>Your order has been placed successfully. You'll receive a confirmation email shortly. Thank you for shopping with ShopNest!</p>
+    <p>Demo order saved in your browser. No payment was taken and nothing will be shipped.</p>
     <div class="modal-actions">
       <button class="btn btn-primary" onclick="closeModal()">Continue Shopping</button>
     </div>
@@ -1708,15 +1721,24 @@
 <!-- ════════════════════════════════ SCRIPTS ════════════════════════════════ -->
 <script>
 // ── STATE ──
+// Escape user-supplied text before it goes into innerHTML templates.
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loadStored(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (Array.isArray(fallback)) return Array.isArray(value) ? value : fallback;
+    return value && typeof value === 'object' ? value : fallback;
+  } catch { return fallback; }
+}
 let state = {
-  users: JSON.parse(localStorage.getItem('sn_users') || '[]'),
-  products: JSON.parse(localStorage.getItem('sn_products') || '[]'),
-  pendingProducts: JSON.parse(localStorage.getItem('sn_pending') || '[]'),
-  adminNotifications: JSON.parse(localStorage.getItem('sn_notifs') || '[]'),
-  currentUser: JSON.parse(localStorage.getItem('sn_current') || 'null'),
-  cart: JSON.parse(localStorage.getItem('sn_cart') || '[]'),
-  wishlist: JSON.parse(localStorage.getItem('sn_wishlist') || '[]'),
-  orders: JSON.parse(localStorage.getItem('sn_orders') || '[]'),
+  users: loadStored('sn_users', []),
+  products: loadStored('sn_products', []),
+  pendingProducts: loadStored('sn_pending', []),
+  adminNotifications: loadStored('sn_notifs', []),
+  currentUser: loadStored('sn_current', null),
+  cart: loadStored('sn_cart', []),
+  wishlist: loadStored('sn_wishlist', []),
+  orders: loadStored('sn_orders', []),
   pendingReg: null,
   pendingOTP: null,
   currentProduct: null,
@@ -1726,8 +1748,11 @@ let state = {
   reviewRating: 0,
 };
 
-// Admin account
-const ADMIN = { email: 'ahmedusama77@icloud.com', password: '9182', role: 'seller', firstName: 'Ahmed', lastName: 'Usama', verified: true };
+// Demo admin: whoever registers this owner email in their own browser.
+// There is deliberately no hardcoded password; all ShopNest data lives in
+// localStorage, so admin rights only ever cover your own demo catalogue.
+const ADMIN = { email: 'ahmedusama77@icloud.com' };
+const isAdminUser = u => !!u && u.email === ADMIN.email;
 
 function save() {
   localStorage.setItem('sn_users', JSON.stringify(state.users));
@@ -1790,6 +1815,7 @@ function showView(id) {
   if (id === 'view-wishlist') renderWishlist();
   if (id === 'view-profile') renderProfile();
   if (id === 'view-orders') renderOrders();
+  if (id === 'view-admin') renderAdmin();
   if (id === 'view-manage-products') renderManageProducts();
   if (id === 'view-add-product') state.uploadedImages = [];
   window.scrollTo(0, 0);
@@ -1807,11 +1833,10 @@ function register() {
   if (!fn || !ln || !email || !pw) return showAlert(al, 'error', 'Please fill in all fields.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAlert(al, 'error', 'Invalid email address.');
   if (pw.length < 6) return showAlert(al, 'error', 'Password must be at least 6 characters.');
-  if (email === ADMIN.email) return showAlert(al, 'error', 'This email is already registered.');
   if (state.users.find(u => u.email === email)) return showAlert(al, 'error', 'Email already registered. Sign in instead.');
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  state.pendingReg = { firstName: fn, lastName: ln, email, password: pw, role, verified: false };
+  state.pendingReg = { firstName: fn, lastName: ln, email, password: pw, role: email === ADMIN.email ? 'seller' : role, verified: false };
   state.pendingOTP = otp;
 
   console.log(`[ShopNest] Verification OTP for ${email}: ${otp}`);
@@ -1866,15 +1891,6 @@ function login() {
 
   if (!email || !pw) return showAlert(al, 'error', 'Please enter email and password.');
 
-  // Admin shortcut
-  if (email === ADMIN.email && pw === ADMIN.password) {
-    state.currentUser = { ...ADMIN, id: 'admin', firstName: ADMIN.firstName, lastName: ADMIN.lastName };
-    save();
-    toast('Welcome back, Ahmed! 👋', 'success');
-    initApp();
-    return;
-  }
-
   const user = state.users.find(u => u.email === email && u.password === pw);
   if (!user) return showAlert(al, 'error', 'Invalid email or password.');
   if (!user.verified) return showAlert(al, 'error', 'Please verify your email first.');
@@ -1901,7 +1917,7 @@ function initApp() {
 
   // Seller menu
   const sm = document.getElementById('seller-menu-items');
-  const isAdmin = u.email === ADMIN.email;
+  const isAdmin = isAdminUser(u);
   if (u.role === 'seller' || isAdmin) {
     sm.innerHTML = `
       <div class="dropdown-divider"></div>
@@ -1947,9 +1963,9 @@ function renderHero() {
   document.getElementById('hero-visual').innerHTML = prods.map(p => `
     <div class="hero-card" onclick="openProduct('${p.id}')">
       <div class="hero-card-img">
-        ${p.images && p.images[0] ? `<img src="${p.images[0]}" alt="">` : p.emoji || '📦'}
+        ${p.images && p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : esc(p.emoji || '📦')}
       </div>
-      <div class="hero-card-name">${p.name.substring(0, 28)}...</div>
+      <div class="hero-card-name">${esc(String(p.name).substring(0, 28))}...</div>
       <div class="hero-card-price">$${parseFloat(p.price).toFixed(2)}</div>
     </div>
   `).join('');
@@ -1996,13 +2012,13 @@ function productCard(p) {
   return `
     <div class="product-card" onclick="openProduct('${p.id}')">
       <div class="product-img">
-        ${p.images && p.images[0] ? `<img src="${p.images[0]}" alt="${p.name}">` : `<span style="font-size:3.5rem">${p.emoji || '📦'}</span>`}
+        ${p.images && p.images[0] ? `<img src="${esc(p.images[0])}" alt="${esc(p.name)}">` : `<span style="font-size:3.5rem">${esc(p.emoji || '📦')}</span>`}
         ${discount > 0 ? `<span class="product-badge">-${discount}%</span>` : ''}
         <button class="product-wish" onclick="event.stopPropagation();toggleWishItem('${p.id}')">${inWish ? '❤️' : '🤍'}</button>
       </div>
       <div class="product-info">
-        <div class="product-seller">By ${p.sellerName || 'Unknown'}</div>
-        <div class="product-name product-name-full">${p.name}</div>
+        <div class="product-seller">By ${esc(p.sellerName || 'Unknown')}</div>
+        <div class="product-name product-name-full">${esc(p.name)}</div>
         <div class="product-rating">
           <span class="stars">${stars(p.rating || 0)}</span>
           <span style="font-size:0.8rem;font-weight:600">${(p.rating || 0).toFixed(1)}</span>
@@ -2021,6 +2037,7 @@ function productCard(p) {
 }
 
 function stars(n) {
+  n = Math.min(5, Math.max(0, Number(n) || 0));
   const full = Math.floor(n), half = n % 1 >= 0.5;
   return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(5 - full - (half ? 1 : 0));
 }
@@ -2038,7 +2055,7 @@ function doSearch() {
   document.getElementById('search-subtitle').textContent = `${results.length} product${results.length !== 1 ? 's' : ''} found`;
   document.getElementById('search-grid').innerHTML = results.length
     ? results.map(productCard).join('')
-    : `<div class="no-results"><div class="no-results-icon">🔍</div><p>No products match "<strong>${q}</strong>". Try different keywords.</p></div>`;
+    : `<div class="no-results"><div class="no-results-icon">🔍</div><p>No products match "<strong>${esc(q)}</strong>". Try different keywords.</p></div>`;
   showView('view-search');
 }
 
@@ -2047,7 +2064,7 @@ function openProduct(id) {
   const p = state.products.find(x => x.id === id);
   if (!p) return;
   state.currentProduct = p;
-  document.getElementById('detail-img').innerHTML = p.images && p.images[0] ? `<img src="${p.images[0]}" alt="">` : `<span style="font-size:6rem">${p.emoji || '📦'}</span>`;
+  document.getElementById('detail-img').innerHTML = p.images && p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : `<span style="font-size:6rem">${esc(p.emoji || '📦')}</span>`;
   document.getElementById('detail-category').textContent = p.category;
   document.getElementById('detail-name-bc').textContent = p.name;
   document.getElementById('detail-title').textContent = p.name;
@@ -2067,13 +2084,13 @@ function openProduct(id) {
 
 function changeQty(d) {
   const el = document.getElementById('qty-val');
-  const v = Math.max(1, parseInt(el.value) + d);
+  const v = Math.max(1, (parseInt(el.value, 10) || 1) + d);
   el.value = v;
 }
 
 function addToCart() {
   const p = state.currentProduct;
-  const qty = parseInt(document.getElementById('qty-val').value);
+  const qty = Math.max(1, parseInt(document.getElementById('qty-val').value, 10) || 1);
   const existing = state.cart.find(x => x.id === p.id);
   if (existing) existing.qty += qty;
   else state.cart.push({ id: p.id, qty });
@@ -2131,11 +2148,11 @@ function renderCart() {
     return `
       <div class="cart-item">
         <div class="cart-item-img">
-          ${p.images && p.images[0] ? `<img src="${p.images[0]}" alt="">` : `<span style="font-size:2.5rem">${p.emoji || '📦'}</span>`}
+          ${p.images && p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : `<span style="font-size:2.5rem">${esc(p.emoji || '📦')}</span>`}
         </div>
         <div class="cart-item-info">
-          <div class="cart-item-name">${p.name}</div>
-          <div class="cart-item-seller">By ${p.sellerName}</div>
+          <div class="cart-item-name">${esc(p.name)}</div>
+          <div class="cart-item-seller">By ${esc(p.sellerName)}</div>
           <div class="cart-item-price">$${(p.price * item.qty).toFixed(2)}</div>
         </div>
         <div class="cart-item-actions">
@@ -2185,7 +2202,8 @@ function checkout() {
     const p = state.products.find(pr => pr.id === x.id);
     return { ...x, productName: p?.name, price: p?.price, emoji: p?.emoji, image: p?.images?.[0] };
   });
-  state.orders.unshift({ id: 'ord_' + Date.now(), items, date: new Date().toLocaleDateString(), status: 'Processing', total: state.cart.reduce((s, x) => { const p = state.products.find(pr => pr.id === x.id); return s + (p ? p.price * x.qty : 0); }, 0) });
+  const subtotal = items.reduce((s, x) => s + (x.price || 0) * x.qty, 0);
+  state.orders.unshift({ id: 'ord_' + Date.now(), items, date: new Date().toLocaleDateString(), status: 'Processing', total: subtotal * 1.08 }); // matches cart summary (subtotal + 8% tax)
   state.cart = [];
   save();
   updateCartBadge();
@@ -2235,21 +2253,21 @@ function reviewCard(r, isSeller, p) {
     <div class="review-card">
       <div class="review-header">
         <div class="review-user">
-          <div class="review-avatar">${r.userName.charAt(0)}</div>
+          <div class="review-avatar">${esc(String(r.userName).charAt(0))}</div>
           <div>
-            <div class="review-name">${r.userName}</div>
-            <div class="review-date">${r.date}</div>
+            <div class="review-name">${esc(r.userName)}</div>
+            <div class="review-date">${esc(r.date)}</div>
           </div>
         </div>
         <div class="stars">${stars(r.rating)}</div>
       </div>
-      <p class="review-body">${r.text}</p>
+      <p class="review-body">${esc(r.text)}</p>
       <button class="reply-toggle-btn" onclick="toggleReplies('replies-${r.id}')">💬 Replies (${(r.replies||[]).length})</button>
       <div class="replies-section" id="replies-${r.id}">
         ${(r.replies||[]).map(rep=>`
           <div class="reply-item ${rep.isSeller ? 'seller-reply' : ''}">
-            <div class="reply-user">${rep.userName}${rep.isSeller ? ' 🏷 Seller' : ''}</div>
-            ${rep.text}
+            <div class="reply-user">${esc(rep.userName)}${rep.isSeller ? ' 🏷 Seller' : ''}</div>
+            ${esc(rep.text)}
           </div>
         `).join('')}
         ${state.currentUser ? `
@@ -2351,9 +2369,11 @@ function addProduct() {
   if (!cat) return showAlert(al, 'error', 'Please select a category.');
   if (!price || price <= 0) return showAlert(al, 'error', 'Please enter a valid price.');
   if (!desc) return showAlert(al, 'error', 'Product description is required.');
+  if (orig !== null && orig <= price) return showAlert(al, 'error', 'Original price must be higher than the price (or left empty).');
+  if (stock < 0) return showAlert(al, 'error', 'Stock cannot be negative.');
 
   const u = state.currentUser;
-  const isAdmin = u.email === ADMIN.email;
+  const isAdmin = isAdminUser(u);
 
   const product = {
     id: state.editProductId || ('p_' + Date.now()),
@@ -2439,13 +2459,13 @@ function renderManageProducts() {
     ? myProducts.map(p => `
         <tr>
           <td><div style="display:flex;align-items:center;gap:14px">
-            <div class="table-img">${p.images[0] ? `<img src="${p.images[0]}">` : p.emoji}</div>
+            <div class="table-img">${p.images[0] ? `<img src="${esc(p.images[0])}">` : esc(p.emoji || '📦')}</div>
             <div>
-              <div style="font-weight:600;font-size:0.9rem">${p.name.substring(0, 40)}</div>
-              <div style="font-size:0.78rem;color:var(--text2)">ID: ${p.id}</div>
+              <div style="font-weight:600;font-size:0.9rem">${esc(String(p.name).substring(0, 40))}</div>
+              <div style="font-size:0.78rem;color:var(--text2)">ID: ${esc(p.id)}</div>
             </div>
           </div></td>
-          <td style="color:var(--text2)">${p.category}</td>
+          <td style="color:var(--text2)">${esc(p.category)}</td>
           <td style="font-weight:700;color:var(--accent)">$${parseFloat(p.price).toFixed(2)}</td>
           <td>${p.stock ?? '—'}</td>
           <td><span class="stars">${stars(p.rating||0)}</span> ${(p.rating||0).toFixed(1)}</td>
@@ -2470,16 +2490,56 @@ function editProduct(id) {
   document.getElementById('prod-stock').value = p.stock || '';
   document.getElementById('prod-desc').value = p.desc;
   const prev = document.getElementById('preview-imgs');
-  prev.innerHTML = p.images.map(img => `<img class="preview-img" src="${img}">`).join('');
+  prev.innerHTML = p.images.map(img => `<img class="preview-img" src="${esc(img)}">`).join('');
   showView('view-add-product');
 }
 
 function deleteProduct(id) {
   if (!confirm('Delete this product?')) return;
   state.products = state.products.filter(x => x.id !== id);
+  state.cart = state.cart.filter(x => x.id !== id);
+  state.wishlist = state.wishlist.filter(x => x !== id);
   save();
+  updateCartBadge();
   toast('Product deleted', 'info');
   renderManageProducts();
+}
+
+// ── ADMIN PANEL ──
+function renderAdmin() {
+  if (!isAdminUser(state.currentUser)) { goHome(); return; }
+  const host = document.getElementById('admin-pending-list');
+  host.innerHTML = state.pendingProducts.length
+    ? state.pendingProducts.map(p => `
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px">
+        <div style="font-weight:700">${esc(p.name)}</div>
+        <div style="font-size:0.85rem;color:var(--text2)">${esc(p.category)} · $${parseFloat(p.price).toFixed(2)} · by ${esc(p.sellerName)} (${esc(p.sellerEmail)})${p.submittedAt ? ' · ' + esc(p.submittedAt) : ''}</div>
+        <p style="margin:8px 0;color:var(--text2)">${esc(p.desc)}</p>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="approveProduct('${p.id}')">✅ Approve</button>
+          <button class="btn btn-ghost btn-sm" onclick="rejectProduct('${p.id}')">✕ Reject</button>
+        </div>
+      </div>`).join('')
+    : '<div class="empty-state"><div class="empty-state-icon">✅</div><h3>Nothing pending</h3><p>New seller submissions will appear here for approval.</p></div>';
+  const notes = document.getElementById('admin-notifications');
+  notes.innerHTML = state.adminNotifications.length
+    ? state.adminNotifications.map(n => `<div style="padding:10px 0;border-bottom:1px solid var(--border);color:var(--text2)">${esc(n.date)} — <strong style="color:var(--text)">${esc(n.productName)}</strong> submitted by ${esc(n.sellerName)} ($${parseFloat(n.price).toFixed(2)})</div>`).join('')
+    : '<p style="color:var(--text2)">No notifications yet.</p>';
+}
+function approveProduct(id) {
+  if (!isAdminUser(state.currentUser)) return;
+  const idx = state.pendingProducts.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const [product] = state.pendingProducts.splice(idx, 1);
+  state.products.unshift(product);
+  save(); updateNotifBadge(); renderAdmin(); renderProducts(); renderHero();
+  toast('Product approved and published ✅', 'success');
+}
+function rejectProduct(id) {
+  if (!isAdminUser(state.currentUser)) return;
+  state.pendingProducts = state.pendingProducts.filter(x => x.id !== id);
+  save(); updateNotifBadge(); renderAdmin();
+  toast('Product rejected', 'info');
 }
 
 // ── PROFILE ──
@@ -2503,10 +2563,10 @@ function showProfile(tab) {
     cont.innerHTML = `
       <h3>Account Information</h3>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="pi-fn" value="${u.firstName}"></div>
-        <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="pi-ln" value="${u.lastName}"></div>
+        <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="pi-fn" value="${esc(u.firstName)}"></div>
+        <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="pi-ln" value="${esc(u.lastName)}"></div>
       </div>
-      <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="${u.email}" disabled style="opacity:0.6"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="${esc(u.email)}" disabled style="opacity:0.6"></div>
       <button class="btn btn-primary btn-sm" onclick="saveProfile()">Save Changes</button>
     `;
   } else if (tab === 'orders') {
@@ -2515,15 +2575,15 @@ function showProfile(tab) {
       <div style="background:var(--surface3);border-radius:var(--radius-sm);padding:18px;margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
           <div>
-            <div style="font-weight:700">Order #${o.id}</div>
-            <div style="font-size:0.8rem;color:var(--text2)">${o.date}</div>
+            <div style="font-weight:700">Order #${esc(o.id)}</div>
+            <div style="font-size:0.8rem;color:var(--text2)">${esc(o.date)}</div>
           </div>
           <div style="display:flex;align-items:center;gap:14px">
-            <span class="order-status ${o.status === 'Delivered' ? 'delivered' : 'processing'}">${o.status}</span>
+            <span class="order-status ${o.status === 'Delivered' ? 'delivered' : 'processing'}">${esc(o.status)}</span>
             <span style="font-weight:800;color:var(--accent);font-family:'Syne',sans-serif">$${o.total?.toFixed(2)}</span>
           </div>
         </div>
-        ${o.items.map(it => `<div class="order-item"><div class="order-img">${it.image ? `<img src="${it.image}">` : (it.emoji||'📦')}</div><div class="order-info"><div class="order-name">${it.productName || 'Product'}</div><div class="order-meta">Qty: ${it.qty} · $${(it.price*it.qty).toFixed(2)}</div></div></div>`).join('')}
+        ${o.items.map(it => `<div class="order-item"><div class="order-img">${it.image ? `<img src="${esc(it.image)}">` : esc(it.emoji||'📦')}</div><div class="order-info"><div class="order-name">${esc(it.productName || 'Product')}</div><div class="order-meta">Qty: ${it.qty} · $${(it.price*it.qty).toFixed(2)}</div></div></div>`).join('')}
       </div>
     `).join('') : `<div class="empty-state"><div class="empty-state-icon">📦</div><h3>No orders yet</h3><p>Start shopping to see your orders here</p><button class="btn btn-primary btn-sm" onclick="goHome()">Shop Now</button></div>`);
   } else if (tab === 'wishlist') {
@@ -2569,9 +2629,9 @@ function renderOrders() {
     ? state.orders.map(o => `
         <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-            <div><div style="font-weight:800;font-family:'Syne',sans-serif">Order #${o.id}</div><div style="font-size:0.85rem;color:var(--text2)">${o.date}</div></div>
+            <div><div style="font-weight:800;font-family:'Syne',sans-serif">Order #${esc(o.id)}</div><div style="font-size:0.85rem;color:var(--text2)">${esc(o.date)}</div></div>
             <div style="display:flex;align-items:center;gap:16px">
-              <span class="order-status ${o.status==='Delivered'?'delivered':'processing'}">${o.status}</span>
+              <span class="order-status ${o.status==='Delivered'?'delivered':'processing'}">${esc(o.status)}</span>
               <span style="font-weight:800;color:var(--accent);font-family:'Syne',sans-serif;font-size:1.1rem">$${o.total?.toFixed(2)}</span>
             </div>
           </div>
@@ -2593,7 +2653,7 @@ function toast(msg, type = 'info') {
   const t = document.createElement('div');
   t.className = `toast ${type}`;
   const icons = { success: '✅', error: '❌', info: 'ℹ️' };
-  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${esc(msg)}</span>`;
   c.appendChild(t);
   setTimeout(() => { t.style.animation = 'fadeOut 0.3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3000);
 }
